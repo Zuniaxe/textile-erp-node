@@ -52,6 +52,7 @@ Buka terminal (CMD / PowerShell / Bash) dan jalankan perintah ini untuk mengundu
 ```bash
 git clone https://github.com/Zuniaxe/textile-erp-node.git
 cd textile-erp-node
+```` `
 
 ### 3. Install Library (Dependencies)
 Install semua library yang diperlukan (Express, Socket.io, JWT, dll) secara otomatis dengan perintah:
@@ -59,6 +60,7 @@ Install semua library yang diperlukan (Express, Socket.io, JWT, dll) secara otom
 ```bash
 npm init -y
 npm install jsonwebtoken socket.io dotenv express mysql2 cors
+```` `
 
 ### 4. Setup Database
 
@@ -68,7 +70,6 @@ Masuk ke database MariaDB/MySQL Anda (bisa lewat phpMyAdmin atau Terminal), lalu
 CREATE DATABASE textile_erp;
 USE textile_erp;
 
-```bash
 -- Tabel Users
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -115,12 +116,14 @@ INSERT INTO users (username, password) VALUES ('admin', 'admin123');
 ### 5. Konfigurasi Environment (.env)
 
 Buat file baru bernama .env di dalam folder root project, lalu isi konfigurasi di bawah ini agar server bisa terhubung ke database:
+```bash
 PORT=3000
 DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=password_database_anda
 DB_NAME=textile_erp
 JWT_SECRET=rahasia_aman_anda
+```` `
 
 ⚠️ Penting: Ubah password_database_anda sesuai dengan password database komputer Anda (kosongkan jika menggunakan XAMPP default).
 
@@ -130,6 +133,7 @@ Jalankan server dengan perintah:
 
 ```bash
 node server.js
+```` `
 
 📂 Struktur Folder
 textile-erp/
