@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Textile ERP</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    
+    <aside>
+        <div class="brand">TEXTILE ERP</div>
+        <nav class="nav">
+            <a href="dashboard.html" class="active"><i class="fas fa-home"></i> Dashboard & Transaksi</a>
+            <a href="employees.html"><i class="fas fa-users"></i> Data Karyawan</a>
+            <a href="attendance.html"><i class="fas fa-clock"></i> Laporan Absensi</a>
+            <a href="#" onclick="logout()" style="color: #ef4444; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 20px;">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </a>
+        </nav>
+    </aside>
+
+    <main>
+        <div class="grid">
+            
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-plus-circle"></i> Input Transaksi Baru
+                </div>
+                <form id="trxForm">
+                    <div class="form-group">
+                        <label>Nama Customer / PT</label>
+                        <input type="text" id="customer" class="input" placeholder="Contoh: CV. Maju Jaya" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Barang / Kain</label>
+                        <input type="text" id="item" class="input" placeholder="Contoh: Cotton Combed 30s Hitam" required>
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Jumlah (Qty)</label>
+                            <input type="number" step="0.01" id="qty" class="input" placeholder="0" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Satuan</label>
+                            <select id="unit" class="input">
+                                <option value="Kg">Kg</option>
+                                <option value="Roll">Roll</option>
+                                <option value="Yard">Yard</option>
+                                <option value="Meter">Meter</option>
+                                <option value="Pcs">Pcs</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Harga Satuan (Rp)</label>
+                        <input type="number" id="price" class="input" placeholder="Contoh: 110000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tipe Pembayaran</label>
+                        <select id="type" class="input">
+                            <option value="Tunai">Tunai (Lunas)</option>
+                            <option value="Pre-Order">Pre-Order (Tempo)</option>
+                        </select>
+                    </div>
+
+                    <div style="text-align: right; margin-bottom: 15px; background: #f0f9ff; padding: 10px; border-radius: 5px;">
+                        <span style="font-size: 0.9rem; color: #64748b;">Estimasi Total:</span><br>
+                        <strong style="font-size: 1.4rem; color: var(--primary);" id="totalShow">Rp 0</strong>
+                    </div>
+
+                    <button type="submit" class="btn">SIMPAN TRANSAKSI</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Rangkuman Operasional</div>
+                <div class="stat-box">
+                    <div class="stat-label">Omzet Masuk (Lunas)</div>
+                    <div class="stat-val" style="color: #166534;" id="omzet">Rp 0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Piutang (PO Belum Lunas)</div>
+                    <div class="stat-val" style="color: #ea580c;" id="piutang">Rp 0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Karyawan Hadir Hari Ini</div>
+                    <div class="stat-val" id="hadir">0</div>
+                </div>
+                <div class="stat-box" style="border: none;">
+                    <div class="stat-label">Estimasi Beban Gaji</div>
+                    <div class="stat-val" id="gaji" style="font-size: 1.2rem;">Rp 0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header">Riwayat Transaksi Terakhir</div>
+            
+            <div style="padding: 20px 20px 0 20px;">
+                <div class="export-container">
+                    <button class="btn-export btn-pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table id="trxTable">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th><th>Customer</th><th>Barang</th><th>Total</th><th>Status</th><th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const formatRp = (n) => new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR'}).format(n);
+
+        // 1. CEK TOKEN
+        const token = localStorage.getItem('token');
+        if(!token) window.location.href = 'index.html';
+
+        // 2. SOCKET IO
+        const socket = io();
+        socket.on('refresh_data', () => { console.log("Realtime Update"); loadData(); });
+
+        // 3. AUTH FETCH
+        async function authFetch(url, options = {}) {
+            const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...options.headers };
+            const res = await fetch(url, { ...options, headers });
+            if(res.status === 401 || res.status === 403) logout();
+            return res;
+        }
+
+        // 4. LOAD DATA
+        async function loadData() {
+            try {
+                // Stats
+                const r1 = await authFetch('/api/stats');
+                const stats = await r1.json();
+                document.getElementById('omzet').innerText = formatRp(stats.omzet);
+                document.getElementById('piutang').innerText = formatRp(stats.piutang);
+                document.getElementById('hadir').innerText = stats.hadir;
+                document.getElementById('gaji').innerText = formatRp(stats.gaji);
+
+                // Table
+                const r2 = await authFetch('/api/transactions/list');
+                const list = await r2.json();
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = '';
+
+                list.forEach(d => {
+                    const isLunas = d.payment_status === 'Lunas';
+                    const badgeClass = isLunas ? 'lunas' : 'po';
+                    
+                    const actions = isLunas 
+                        ? `<div class="locked-status"><i class="fas fa-lock"></i> Terkunci</div>`
+                        : `<div class="action-group">
+                            <button class="btn-icon btn-pay" onclick="updateStatusPO(${d.id})" title="Lunasi"><i class="fas fa-check"></i></button>
+                            <button class="btn-icon btn-delete" onclick="deleteTrx(${d.id})" title="Hapus"><i class="fas fa-trash"></i></button>
+                           </div>`;
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${new Date(d.created_at).toLocaleDateString('id-ID')}</td>
+                            <td style="font-weight: 500;">${d.customer_name}</td>
+                            <td>${d.item_name}<br><small style="color:#64748b">${d.quantity} ${d.unit}</small></td>
+                            <td style="font-weight: bold; color: var(--primary);">${formatRp(d.total_price)}</td>
+                            <td><span class="badge ${badgeClass}">${d.payment_status}</span></td>
+                            <td style="text-align: center;">${actions}</td>
+                        </tr>`;
+                });
+            } catch (error) { console.error(error); }
+        }
+
+        // 5. TRANSAKSI ACTIONS
+        document.getElementById('trxForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if(!confirm("Simpan Transaksi?")) return;
+            const payload = {
+                customer: document.getElementById('customer').value,
+                item: document.getElementById('item').value,
+                qty: document.getElementById('qty').value,
+                unit: document.getElementById('unit').value,
+                price: document.getElementById('price').value,
+                type: document.getElementById('type').value
+            };
+            const res = await authFetch('/api/transactions', { method: 'POST', body: JSON.stringify(payload) });
+            if(res.ok) { alert('Tersimpan!'); e.target.reset(); document.getElementById('totalShow').innerText = formatRp(0); }
+        };
+
+        async function updateStatusPO(id) { if(confirm("Lunasi Transaksi?")) await authFetch(`/api/transactions/${id}/pay`, { method: 'PUT' }); }
+        async function deleteTrx(id) { if(confirm("Hapus Transaksi?")) await authFetch(`/api/transactions/${id}`, { method: 'DELETE' }); }
+
+        // 6. EXPORT
+        function exportPDF() {
+            const { jsPDF } = window.jspdf; const doc = new jsPDF();
+            doc.text("Laporan Transaksi", 14, 15);
+            doc.autoTable({ html: '#trxTable', startY: 20, columns: [0,1,2,3,4] });
+            doc.save('Transaksi.pdf');
+        }
+        function exportExcel() {
+            const wb = XLSX.utils.table_to_book(document.getElementById("trxTable"), {sheet: "Sheet1"});
+            XLSX.writeFile(wb, 'Transaksi.xlsx');
+        }
+
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        
+        ['qty', 'price'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+            const q = document.getElementById('qty').value || 0; const p = document.getElementById('price').value || 0;
+            document.getElementById('totalShow').innerText = formatRp(q * p);
+        }));
+
+        loadData();
+    </script>
+</body>
+</html>

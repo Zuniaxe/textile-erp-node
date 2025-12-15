@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Data Karyawan</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <aside>
+        <div class="brand">TEXTILE ERP</div>
+        <nav class="nav">
+            <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard & Transaksi</a>
+            <a href="employees.html" class="active"><i class="fas fa-users"></i> Data Karyawan</a>
+            <a href="attendance.html"><i class="fas fa-clock"></i> Laporan Absensi</a>
+            <a href="#" onclick="logout()" style="color: #ef4444; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 20px;">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </a>
+        </nav>
+    </aside>
+
+    <main>
+        <div class="card">
+            <div class="card-header" style="justify-content: space-between;">
+                <span><i class="fas fa-users"></i> Daftar Karyawan</span>
+                <button class="btn" style="width: auto; margin:0;" onclick="openModal()">+ Tambah</button>
+            </div>
+
+            <div style="padding: 20px 20px 0 20px;">
+                <div class="export-container">
+                    <button class="btn-export btn-pdf" onclick="exportPDF()">PDF</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel()">Excel</button>
+                </div>
+            </div>
+
+            <table id="empTable">
+                <thead>
+                    <tr><th>ID</th><th>Nama</th><th>Jabatan</th><th>Status</th><th>Gaji Pokok</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="empBody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="empModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle">Karyawan</span>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="empForm">
+                <input type="hidden" id="empId">
+                <div class="form-group"><label>Nama</label><input type="text" id="name" class="input" required></div>
+                <div class="form-group"><label>Jabatan</label><input type="text" id="role" class="input" required></div>
+                <div class="form-group"><label>Gaji</label><input type="number" id="salary" class="input" required></div>
+                <div class="form-group"><label>Status</label>
+                    <select id="status" class="input"><option value="Aktif">Aktif</option><option value="Non-Aktif">Non-Aktif</option></select>
+                </div>
+                <button type="submit" class="btn">SIMPAN</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const formatRp = (n) => new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR'}).format(n);
+        const token = localStorage.getItem('token');
+        if(!token) window.location.href = 'index.html';
+
+        const socket = io();
+        socket.on('refresh_data', loadEmployees);
+
+        async function authFetch(url, options = {}) {
+            const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...options.headers };
+            const res = await fetch(url, { ...options, headers });
+            if(res.status === 401 || res.status === 403) logout();
+            return res;
+        }
+
+        async function loadEmployees() {
+            try {
+                const res = await authFetch('/api/employees');
+                const data = await res.json();
+                const tbody = document.getElementById('empBody');
+                tbody.innerHTML = '';
+                
+                data.forEach(emp => {
+                    const badge = emp.status === 'Aktif' ? '#dcfce7' : '#fee2e2';
+                    const text = emp.status === 'Aktif' ? '#166534' : '#991b1b';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${emp.id}</td>
+                            <td style="font-weight:bold">${emp.name}</td>
+                            <td>${emp.role}</td>
+                            <td><span class="badge" style="background:${badge}; color:${text}">${emp.status}</span></td>
+                            <td style="color:var(--primary); font-weight:bold">${formatRp(emp.basic_salary)}</td>
+                            <td>
+                                <div class="action-group">
+                                    <button class="btn-icon btn-edit" onclick="editEmp('${emp.id}','${emp.name}','${emp.role}','${emp.basic_salary}','${emp.status}')"><i class="fas fa-edit"></i></button>
+                                    <button class="btn-icon btn-delete" onclick="deleteEmp(${emp.id})"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        document.getElementById('empForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('empId').value;
+            const payload = {
+                name: document.getElementById('name').value,
+                role: document.getElementById('role').value,
+                salary: document.getElementById('salary').value,
+                status: document.getElementById('status').value
+            };
+            const url = id ? `/api/employees/${id}` : '/api/employees';
+            const method = id ? 'PUT' : 'POST';
+            const res = await authFetch(url, { method: method, body: JSON.stringify(payload) });
+            if(res.ok) closeModal();
+        };
+
+        async function deleteEmp(id) { if(confirm("Hapus?")) await authFetch(`/api/employees/${id}`, { method: 'DELETE' }); }
+
+        function openModal() { document.getElementById('empModal').style.display='flex'; document.getElementById('empForm').reset(); document.getElementById('empId').value=''; }
+        function editEmp(id,n,r,s,st) { openModal(); document.getElementById('empId').value=id; document.getElementById('name').value=n; document.getElementById('role').value=r; document.getElementById('salary').value=s; document.getElementById('status').value=st; }
+        function closeModal() { document.getElementById('empModal').style.display='none'; }
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+        function exportPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Data Karyawan", 14, 15); doc.autoTable({ html: '#empTable', startY: 20, columns: [0,1,2,3,4] }); doc.save('Karyawan.pdf'); }
+        function exportExcel() { const wb = XLSX.utils.table_to_book(document.getElementById("empTable")); XLSX.writeFile(wb, 'Karyawan.xlsx'); }
+
+        loadEmployees();
+    </script>
+</body>
+</html>

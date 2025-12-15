@@ -1,0 +1,390 @@
+:root {
+    /* Color Palette - Industrial Navy */
+    --primary: #1e3a8a;       /* Navy Blue Utama */
+    --primary-dark: #172554;  /* Navy Gelap (Hover) */
+    --accent: #3b82f6;        /* Biru Terang (Aksen) */
+    --bg-main: #f3f4f6;       /* Background Abu Muda */
+    --white: #ffffff;
+    --text-dark: #1f2937;     /* Text Utama */
+    --text-muted: #6b7280;    /* Text Abu-abu */
+    --border: #e5e7eb;        /* Garis Border */
+    --success: #166534;       /* Hijau Lunas */
+    --warning: #ea580c;       /* Oranye PO */
+    --danger: #ef4444;        /* Merah Error/Delete */
+}
+
+/* --- RESET & LAYOUT DASAR --- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-dark);
+    display: flex;
+    height: 100vh; /* Full Height */
+    overflow: hidden; /* Mencegah scroll di body utama */
+}
+
+/* --- SIDEBAR --- */
+aside {
+    width: 260px;
+    background-color: var(--primary);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.brand {
+    padding: 25px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: var(--primary-dark);
+}
+
+.nav {
+    flex: 1;
+    padding-top: 20px;
+    overflow-y: auto;
+}
+
+.nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 25px;
+    color: #cbd5e1;
+    text-decoration: none;
+    transition: 0.3s;
+    font-size: 0.95rem;
+    border-left: 4px solid transparent;
+}
+
+.nav a:hover, .nav a.active {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-left-color: var(--accent);
+}
+
+.nav a i {
+    width: 20px;
+    text-align: center;
+}
+
+/* --- MAIN CONTENT AREA --- */
+main {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto; /* Scroll hanya di konten utama */
+}
+
+/* Grid Layout untuk Dashboard */
+.grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr; /* Kolom Kiri lebih lebar */
+    gap: 25px;
+}
+
+/* --- CARDS & WIDGETS --- */
+.card {
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.card-header {
+    background: #f8fafc;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+}
+
+/* --- FORM STYLES --- */
+.form-group {
+    margin-bottom: 15px;
+    padding: 0 20px;
+}
+
+.form-group:first-child {
+    margin-top: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+
+.input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: 0.2s;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.btn {
+    width: calc(100% - 40px); /* Adjust padding */
+    margin: 0 20px 20px 20px;
+    padding: 14px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: 0.2s;
+}
+
+.btn:hover {
+    background: var(--primary-dark);
+}
+
+/* --- STAT BOXES (Rangkuman) --- */
+.stat-box {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+
+.stat-val {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--text-dark);
+}
+
+/* --- TABLES --- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+
+tr:hover {
+    background-color: #f9fafb;
+}
+
+/* Badges Status */
+.badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-block;
+}
+
+.lunas {
+    background: #dcfce7;
+    color: var(--success);
+}
+
+.po {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+/* --- TOMBOL AKSI (CRUD & ACTIONS) --- */
+.action-group {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+/* Tombol Kotak Kecil (Icon Only) */
+.btn-icon {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.btn-pay {
+    background-color: #10b981; /* Emerald Green */
+}
+.btn-pay:hover {
+    background-color: #059669;
+}
+
+.btn-edit {
+    background-color: #f59e0b; /* Amber */
+}
+.btn-edit:hover {
+    background-color: #d97706;
+}
+
+.btn-delete {
+    background-color: #ef4444; /* Red */
+}
+.btn-delete:hover {
+    background-color: #dc2626;
+}
+
+/* Status Terkunci (Locked) */
+.locked-status {
+    color: #94a3b8; /* Slate 400 */
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-style: italic;
+    background: #f1f5f9;
+    padding: 5px 10px;
+    border-radius: 6px;
+}
+
+/* --- MODAL (POPUP) STYLES --- */
+.modal {
+    display: none; /* Hidden default */
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5); /* Overlay Gelap */
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(2px);
+}
+
+.modal-content {
+    background-color: white;
+    padding: 0; /* Padding di handle per section */
+    border-radius: 12px;
+    width: 450px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    animation: slideDown 0.3s ease-out;
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.modal-header {
+    background: var(--bg-main);
+    padding: 15px 25px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.close-btn {
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: 1.5rem;
+    transition: 0.2s;
+}
+
+.close-btn:hover {
+    color: var(--danger);
+}
+
+/* Form di dalam Modal */
+.modal-content form {
+    padding: 25px;
+}
+
+.modal-content .form-group {
+    padding: 0;
+    margin-bottom: 15px;
+}
+
+.modal-content .btn {
+    width: 100%;
+    margin: 10px 0 0 0;
+}
+
+/* Animasi Modal */
+@keyframes slideDown {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* --- EXPORT BUTTONS --- */
+.export-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px; /* Jarak antara tombol dan tabel */
+}
+
+.btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: white;
+    transition: 0.2s;
+    text-decoration: none;
+}
+
+.btn-pdf { background-color: #ef4444; } /* Merah */
+.btn-pdf:hover { background-color: #dc2626; }
+
+.btn-excel { background-color: #10b981; } /* Hijau */
+.btn-excel:hover { background-color: #059669; }

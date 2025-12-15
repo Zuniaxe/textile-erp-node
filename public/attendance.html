@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Absensi</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <aside>
+        <div class="brand">TEXTILE ERP</div>
+        <nav class="nav">
+            <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard & Transaksi</a>
+            <a href="employees.html"><i class="fas fa-users"></i> Data Karyawan</a>
+            <a href="attendance.html" class="active"><i class="fas fa-clock"></i> Laporan Absensi</a>
+            <a href="#" onclick="logout()" style="color: #ef4444; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 20px;">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </a>
+        </nav>
+    </aside>
+
+    <main>
+        <div class="card">
+            <div class="card-header" style="justify-content: space-between;">
+                <span><i class="fas fa-calendar-check"></i> Rekap Absensi</span>
+                <button class="btn" style="width: auto; margin:0;" onclick="openModal()">+ Input Absen</button>
+            </div>
+
+            <div style="padding: 20px 20px 0 20px;">
+                <div class="export-container">
+                    <button class="btn-export btn-pdf" onclick="exportPDF()">PDF</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel()">Excel</button>
+                </div>
+            </div>
+
+            <table id="attTable">
+                <thead>
+                    <tr><th>Tanggal</th><th>Nama Karyawan</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="attBody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="attModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle">Input Absensi</span>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="attForm">
+                <input type="hidden" id="attId">
+                <div class="form-group"><label>Tanggal</label><input type="date" id="date" class="input" required></div>
+                <div class="form-group"><label>Karyawan</label><select id="employee_id" class="input" required><option value="">Pilih</option></select></div>
+                <div class="form-group"><label>Status</label>
+                    <select id="status" class="input" required>
+                        <option value="Hadir">Hadir</option><option value="Sakit">Sakit</option><option value="Izin">Izin</option><option value="Alpha">Alpha</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">SIMPAN</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if(!token) window.location.href = 'index.html';
+
+        const socket = io();
+        socket.on('refresh_data', loadAttendance);
+
+        async function authFetch(url, options = {}) {
+            const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...options.headers };
+            const res = await fetch(url, { ...options, headers });
+            if(res.status === 401 || res.status === 403) logout();
+            return res;
+        }
+
+        async function loadAttendance() {
+            try {
+                const res = await authFetch('/api/attendance');
+                const data = await res.json();
+                const tbody = document.getElementById('attBody');
+                tbody.innerHTML = '';
+
+                data.forEach(d => {
+                    const dateStr = new Date(d.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                    const rawDate = d.date.split('T')[0];
+                    let color = '#dcfce7';
+                    if(d.status === 'Sakit') color = '#fef3c7'; if(d.status === 'Alpha') color = '#fee2e2'; if(d.status === 'Izin') color = '#e0f2fe';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${dateStr}</td>
+                            <td style="font-weight:bold">${d.name}</td>
+                            <td>${d.role}</td>
+                            <td><span class="badge" style="background:${color}; color:#333">${d.status}</span></td>
+                            <td>
+                                <div class="action-group">
+                                    <button class="btn-icon btn-edit" onclick="editAtt('${d.id}','${rawDate}','${d.employee_id}','${d.status}')"><i class="fas fa-edit"></i></button>
+                                    <button class="btn-icon btn-delete" onclick="deleteAtt(${d.id})"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadEmpDropdown() {
+            const res = await authFetch('/api/employees');
+            const data = await res.json();
+            const sel = document.getElementById('employee_id');
+            sel.innerHTML = '<option value="">-- Pilih --</option>';
+            data.forEach(e => { if(e.status==='Aktif') sel.innerHTML += `<option value="${e.id}">${e.name}</option>`; });
+        }
+
+        document.getElementById('attForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('attId').value;
+            const payload = {
+                date: document.getElementById('date').value,
+                employee_id: document.getElementById('employee_id').value,
+                status: document.getElementById('status').value
+            };
+            const url = id ? `/api/attendance/${id}` : '/api/attendance';
+            const method = id ? 'PUT' : 'POST';
+            
+            try {
+                const res = await authFetch(url, { method: method, body: JSON.stringify(payload) });
+                const r = await res.json();
+                if(res.ok) closeModal(); else alert(r.error || "Gagal");
+            } catch(e) { alert("Error"); }
+        };
+
+        async function deleteAtt(id) { if(confirm("Hapus?")) await authFetch(`/api/attendance/${id}`, { method: 'DELETE' }); }
+
+        function openModal() { document.getElementById('attModal').style.display='flex'; document.getElementById('attForm').reset(); document.getElementById('attId').value=''; document.getElementById('date').valueAsDate = new Date(); document.getElementById('employee_id').disabled=false; document.getElementById('date').disabled=false; }
+        function editAtt(id,d,eid,s) { openModal(); document.getElementById('attId').value=id; document.getElementById('date').value=d; document.getElementById('employee_id').value=eid; document.getElementById('status').value=s; document.getElementById('date').disabled=true; document.getElementById('employee_id').disabled=true; }
+        function closeModal() { document.getElementById('attModal').style.display='none'; }
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+        function exportPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Laporan Absensi", 14, 15); doc.autoTable({ html: '#attTable', startY: 20, columns: [0,1,2,3] }); doc.save('Absensi.pdf'); }
+        function exportExcel() { const wb = XLSX.utils.table_to_book(document.getElementById("attTable")); XLSX.writeFile(wb, 'Absensi.xlsx'); }
+
+        loadEmpDropdown();
+        loadAttendance();
+    </script>
+</body>
+</html>

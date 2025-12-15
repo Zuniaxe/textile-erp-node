@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Textile ERP</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="justify-content: center; align-items: center;">
+    <div class="card" style="width: 350px;">
+        <h2 style="text-align: center; color: var(--primary); margin-bottom: 20px;">LOGIN SYSTEM</h2>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="user" class="input" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="pass" class="input" required>
+            </div>
+            <button type="submit" class="btn">MASUK</button>
+        </form>
+    </div>
+    <script>
+document.getElementById('loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const user = document.getElementById('user').value;
+    const pass = document.getElementById('pass').value;
+
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({username: user, password: pass})
+        });
+        const data = await res.json();
+
+        if(data.success) {
+            // SIMPAN TOKEN KE LOCAL STORAGE
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('username', data.username);
+            
+            // Redirect
+            window.location.href = '/dashboard.html';
+        } else {
+            alert(data.message);
+        }
+    } catch (err) {
+        alert("Gagal koneksi ke server");
+    }
+}
+    </script>
+</body>
+</html>
